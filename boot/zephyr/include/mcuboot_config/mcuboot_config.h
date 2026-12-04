@@ -380,8 +380,16 @@
 #define MCUBOOT_SERIAL_RECOVERY
 #endif
 
-#if (defined(CONFIG_BOOT_USB_DFU_WAIT) || \
-     defined(CONFIG_BOOT_USB_DFU_GPIO))
+/* Key this on CONFIG_BOOT_USB_DFU itself rather than on the individual entrance methods.
+ * MCUBOOT_USB_DFU means "USB DFU support is compiled in", and main.c already guards its
+ * boot_check_for_updates() call on CONFIG_BOOT_USB_DFU. Listing only the entrance methods
+ * misses CONFIG_BOOT_USB_DFU_NO_APPLICATION, so a bootloader whose only entrance method is
+ * "no bootable image" compiles the call in main.c but not the definition in loader.c and
+ * fails to link. It also made boot_record.c report MCUBOOT_RECOVERY_MODE_NONE for a build
+ * that does have DFU recovery. BOOT_USB_DFU_WAIT and BOOT_USB_DFU_GPIO both live inside
+ * "if BOOT_USB_DFU", so this is a strict superset of the old condition.
+ */
+#ifdef CONFIG_BOOT_USB_DFU
 #define MCUBOOT_USB_DFU
 #endif
 
