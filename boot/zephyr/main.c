@@ -37,7 +37,7 @@
 
 #include "do_boot.h"
 
-#ifdef MCUBOOT_SERIAL_INACTIVITY_TIMEOUT
+#if defined(MCUBOOT_SERIAL_INACTIVITY_TIMEOUT) || defined(CONFIG_BOOT_USB_DFU_NO_APPLICATION)
 #include <zephyr/sys/reboot.h>
 #endif
 
@@ -444,6 +444,18 @@ int main(void)
         } else {
             BOOT_LOG_INF("Waiting for USB DFU");
             boot_usb_dfu_wait(K_FOREVER);
+
+            /* boot_usb_dfu_wait() takes the completion semaphore, so with K_FOREVER it can
+             * only return once a download has finished and boot_set_pending() has marked the
+             * new image for swap. Falling through to FIH_PANIC here would spin in while(1)
+             * with a perfectly good image staged, leaving the board to be power-cycled by
+             * hand - which defeats the point of recovering an unbootable board over DFU.
+             * Reboot so the swap actually happens. The WAIT and GPIO entrance methods do not
+             * need this: they return into the normal boot path, which performs the swap.
+             */
+            BOOT_LOG_INF("Rebooting to apply the downloaded image");
+            ZEPHYR_BOOT_LOG_STOP();
+            sys_reboot(SYS_REBOOT_COLD);
         }
 #endif
 

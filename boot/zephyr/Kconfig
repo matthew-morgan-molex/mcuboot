@@ -1141,9 +1141,12 @@ config BOOT_USB_DFU_DETECT_DELAY
 
 config BOOT_USB_DFU_NO_APPLICATION
 	bool "Stay in bootloader if no application"
+	select REBOOT
 	help
 	  Allows for entering USB DFU recovery mode if there is no bootable
-	  application that the bootloader can jump to.
+	  application that the bootloader can jump to. Once a download
+	  completes the bootloader reboots so that the swap is applied, which
+	  is why this selects REBOOT.
 
 endif # BOOT_USB_DFU
 
